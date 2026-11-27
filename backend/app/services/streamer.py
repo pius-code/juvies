@@ -1,6 +1,6 @@
 import asyncio
-from collections import defaultdict
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 import logging
 import re
 from typing import Any
@@ -29,7 +29,30 @@ CHUNK_FETCH_TIMEOUT_SEC = 20.0
 MAX_FLOOD_SLEEP_SEC = 15
 
 _RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
-_active_streams_by_ip: dict[str, int] = defaultdict(int)
+# Maps client_ip -> [asyncio.Semaphore, active_waiters_or_holders]
+# Cleaned up automatically when count drops to 0 so memory stays bounded.
+_ip_fetch_gates: dict[str, list[Any]] = {}
+
+
+@asynccontextmanager
+async def _acquire_ip_fetch_gate(client_ip: str, limit: int) -> AsyncIterator[None]:
+    """Fairly queue concurrent 2 MB Telegram batch fetches per IP instead of failing with 429."""
+    if limit <= 0:
+        yield
+        return
+
+    entry = _ip_fetch_gates.get(client_ip)
+    if entry is None:
+        entry = [asyncio.Semaphore(limit), 0]
+        _ip_fetch_gates[client_ip] = entry
+    entry[1] += 1
+    try:
+        async with entry[0]:
+            yield
+    finally:
+        entry[1] -= 1
+        if entry[1] <= 0 and _ip_fetch_gates.get(client_ip) is entry:
+            _ip_fetch_gates.pop(client_ip, None)
 
 
 class SafeRangeStreamingResponse(StreamingResponse):
@@ -127,120 +150,116 @@ async def iter_telegram_chunks(
     end: int,
     request: Request,
     client_ip: str,
+    per_ip_fetch_limit: int,
 ) -> AsyncIterator[bytes]:
-    """Stream exact byte range [start, end] in bounded batches without holding locks across slow clients."""
+    """Stream exact byte range [start, end] in bounded batches with fair per-IP backpressure."""
     bytes_remaining = end - start + 1
     stream_pos = start
     media = initial_media
     refreshed_ref = False
     semaphore = telegram_manager.stream_semaphore
 
-    try:
-        while bytes_remaining > 0:
+    while bytes_remaining > 0:
+        if await request.is_disconnected():
+            return
+
+        aligned_offset = (stream_pos // ALIGNMENT) * ALIGNMENT
+        skip_bytes = stream_pos - aligned_offset
+        chunks_needed = min(
+            BATCH_CHUNKS,
+            max(1, (bytes_remaining + skip_bytes + CHUNK_SIZE - 1) // CHUNK_SIZE),
+        )
+        dl_client = telegram_manager.pick_download_client()
+
+        flood_wait_sec = 0
+        refresh_media = False
+        reached_eof = False
+        batch_chunks: list[bytes] = []
+
+        async with _acquire_ip_fetch_gate(client_ip, per_ip_fetch_limit), semaphore:
             if await request.is_disconnected():
                 return
-
-            aligned_offset = (stream_pos // ALIGNMENT) * ALIGNMENT
-            skip_bytes = stream_pos - aligned_offset
-            chunks_needed = min(
-                BATCH_CHUNKS,
-                max(1, (bytes_remaining + skip_bytes + CHUNK_SIZE - 1) // CHUNK_SIZE),
+            # Do not pass limit=chunks_needed here because Telethon requires offset % limit == 0
+            # to stay in _DirectDownloadIter mode. We limit by batch_received in the loop below.
+            dl_iter = dl_client.iter_download(
+                media,
+                offset=aligned_offset,
+                chunk_size=CHUNK_SIZE,
+                request_size=CHUNK_SIZE,
             )
-            dl_client = telegram_manager.pick_download_client()
+            try:
+                batch_received = 0
+                while bytes_remaining > 0 and batch_received < chunks_needed:
+                    if await request.is_disconnected():
+                        return
 
-            flood_wait_sec = 0
-            refresh_media = False
-            reached_eof = False
-            batch_chunks: list[bytes] = []
+                    try:
+                        chunk = await asyncio.wait_for(
+                            dl_iter.__anext__(),
+                            timeout=CHUNK_FETCH_TIMEOUT_SEC,
+                        )
+                    except StopAsyncIteration:
+                        reached_eof = True
+                        break
+                    except asyncio.TimeoutError:
+                        logger.warning("Timed out fetching Telegram chunk for video msg=%s", message_id)
+                        return
 
-            async with semaphore:
-                # Do not pass limit=chunks_needed here because Telethon requires offset % limit == 0
-                # to stay in _DirectDownloadIter mode. We limit by batch_received in the loop below.
-                dl_iter = dl_client.iter_download(
-                    media,
-                    offset=aligned_offset,
-                    chunk_size=CHUNK_SIZE,
-                    request_size=CHUNK_SIZE,
-                )
-                try:
-                    batch_received = 0
-                    while bytes_remaining > 0 and batch_received < chunks_needed:
-                        if await request.is_disconnected():
-                            return
+                    batch_received += 1
+                    if skip_bytes > 0:
+                        if len(chunk) <= skip_bytes:
+                            skip_bytes -= len(chunk)
+                            continue
+                        chunk = chunk[skip_bytes:]
+                        skip_bytes = 0
 
-                        try:
-                            chunk = await asyncio.wait_for(
-                                dl_iter.__anext__(),
-                                timeout=CHUNK_FETCH_TIMEOUT_SEC,
-                            )
-                        except StopAsyncIteration:
-                            reached_eof = True
-                            break
-                        except asyncio.TimeoutError:
-                            logger.warning("Timed out fetching Telegram chunk for video msg=%s", message_id)
-                            return
+                    if len(chunk) > bytes_remaining:
+                        chunk = chunk[:bytes_remaining]
 
-                        batch_received += 1
-                        if skip_bytes > 0:
-                            if len(chunk) <= skip_bytes:
-                                skip_bytes -= len(chunk)
-                                continue
-                            chunk = chunk[skip_bytes:]
-                            skip_bytes = 0
+                    if chunk:
+                        batch_chunks.append(chunk)
+                        bytes_remaining -= len(chunk)
+                        stream_pos += len(chunk)
 
-                        if len(chunk) > bytes_remaining:
-                            chunk = chunk[:bytes_remaining]
+            except FloodWaitError as err:
+                flood_wait_sec = err.seconds
+            except FileReferenceExpiredError:
+                if refreshed_ref:
+                    raise
+                refreshed_ref = True
+                refresh_media = True
+            finally:
+                close_fn = getattr(dl_iter, "close", None) or getattr(dl_iter, "aclose", None)
+                if close_fn is not None:
+                    try:
+                        res = close_fn()
+                        if asyncio.iscoroutine(res):
+                            await res
+                    except Exception:
+                        pass
 
-                        if chunk:
-                            batch_chunks.append(chunk)
-                            bytes_remaining -= len(chunk)
-                            stream_pos += len(chunk)
+        for out_chunk in batch_chunks:
+            if await request.is_disconnected():
+                return
+            yield out_chunk
 
-                except FloodWaitError as err:
-                    flood_wait_sec = err.seconds
-                except FileReferenceExpiredError:
-                    if refreshed_ref:
-                        raise
-                    refreshed_ref = True
-                    refresh_media = True
-                finally:
-                    close_fn = getattr(dl_iter, "close", None) or getattr(dl_iter, "aclose", None)
-                    if close_fn is not None:
-                        try:
-                            res = close_fn()
-                            if asyncio.iscoroutine(res):
-                                await res
-                        except Exception:
-                            pass
+        if flood_wait_sec > 0:
+            if flood_wait_sec > MAX_FLOOD_SLEEP_SEC:
+                logger.warning("Telegram FloodWait (%ss) exceeded cap; closing stream", flood_wait_sec)
+                return
+            logger.warning("Telegram FloodWait during stream: sleeping %ss", flood_wait_sec)
+            await asyncio.sleep(flood_wait_sec)
+            continue
 
-            for out_chunk in batch_chunks:
-                if await request.is_disconnected():
-                    return
-                yield out_chunk
+        if refresh_media:
+            telegram_manager.invalidate_media(chat_id, message_id)
+            media = await telegram_manager.get_message_media(chat_id, message_id)
+            if media is None:
+                return
+            continue
 
-            if flood_wait_sec > 0:
-                if flood_wait_sec > MAX_FLOOD_SLEEP_SEC:
-                    logger.warning("Telegram FloodWait (%ss) exceeded cap; closing stream", flood_wait_sec)
-                    return
-                logger.warning("Telegram FloodWait during stream: sleeping %ss", flood_wait_sec)
-                await asyncio.sleep(flood_wait_sec)
-                continue
-
-            if refresh_media:
-                telegram_manager.invalidate_media(chat_id, message_id)
-                media = await telegram_manager.get_message_media(chat_id, message_id)
-                if media is None:
-                    return
-                continue
-
-            if reached_eof:
-                break
-    finally:
-        current = _active_streams_by_ip.get(client_ip, 0)
-        if current <= 1:
-            _active_streams_by_ip.pop(client_ip, None)
-        else:
-            _active_streams_by_ip[client_ip] = current - 1
+        if reached_eof:
+            break
 
 
 async def build_video_stream_response(
@@ -250,15 +269,9 @@ async def build_video_stream_response(
     *,
     as_attachment: bool = False,
 ) -> StreamingResponse:
-    """Build a 206 Partial Content StreamingResponse with per-IP concurrency protection."""
+    """Build a 206 Partial Content StreamingResponse with fair per-IP fetch queueing."""
     settings = get_settings()
     client_ip = get_client_ip(request)
-    if _active_streams_by_ip.get(client_ip, 0) >= settings.MAX_STREAMS_PER_IP:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many concurrent streams from your IP. Please wait a moment.",
-            headers={"Retry-After": "5"},
-        )
 
     video = await db.get(VideoItem, video_id)
     if video is None:
@@ -291,7 +304,6 @@ async def build_video_stream_response(
         safe_name = sanitize_filename(video.file_name)
         headers["Content-Disposition"] = f'attachment; filename="{safe_name}"'
 
-    _active_streams_by_ip[client_ip] += 1
     return SafeRangeStreamingResponse(
         iter_telegram_chunks(
             video.chat_id,
@@ -301,6 +313,7 @@ async def build_video_stream_response(
             end,
             request,
             client_ip,
+            settings.MAX_STREAMS_PER_IP,
         ),
         expected_bytes=bytes_to_send,
         status_code=status.HTTP_206_PARTIAL_CONTENT,
