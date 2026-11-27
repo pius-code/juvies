@@ -1,0 +1,31 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+*.md
+
+# Telegram sessions & local databases
+*.session
+*.session-journal
+*.db
+*.db-shm
+*.db-wal
+backend/data/
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node / Frontend (for Phase 3)
+node_modules/
+.next/
+out/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
