@@ -378,15 +378,15 @@ export function WatchPlayer({ videoId }: WatchPlayerProps) {
               {isBuffering && !videoError && (
                 <div
                   aria-label="Loading video"
-                  className="pointer-events-none absolute top-1/2 left-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md"
+                  className="pointer-events-none absolute top-1/2 left-1/2 z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md sm:h-16 sm:w-16"
                 >
-                  <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                  <Loader2 className="h-6 w-6 animate-spin sm:h-7 sm:w-7" aria-hidden="true" />
                 </div>
               )}
 
               {/* Playback Error Overlay */}
               {videoError && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/80 p-6 text-center backdrop-blur-sm">
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/80 p-6 text-center backdrop-blur-sm">
                   <AlertCircle className="h-8 w-8 text-[#F44708]" aria-hidden="true" />
                   <p className="max-w-sm text-sm text-white/90">{videoError}</p>
                   <a
@@ -406,20 +406,24 @@ export function WatchPlayer({ videoId }: WatchPlayerProps) {
                   type="button"
                   onClick={togglePlay}
                   aria-label="Play video"
-                  className="absolute top-1/2 left-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-transform duration-200 hover:scale-105 hover:bg-[#F44708] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAA613]"
+                  className="absolute top-1/2 left-1/2 z-10 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur-md transition-transform duration-200 hover:scale-105 hover:bg-[#F44708] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FAA613] sm:h-16 sm:w-16"
                 >
-                  <Play className="h-7 w-7 fill-current pl-0.5" aria-hidden="true" />
+                  <Play className="h-5 w-5 fill-current pl-0.5 sm:h-7 sm:w-7" aria-hidden="true" />
                 </button>
               )}
 
               {/* Floating Minimal Control Bar */}
               <div
-                className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-4 pt-12 pb-3.5 backdrop-blur-[2px] transition-opacity duration-200 sm:px-6 sm:pb-4 ${
-                  controlsVisible || !isPlaying ? "opacity-100" : "pointer-events-none opacity-0"
+                className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent px-3 pt-4 pb-2 transition-opacity duration-200 sm:px-6 sm:pt-10 sm:pb-4 ${
+                  controlsVisible || !isPlaying ? "opacity-100" : "opacity-0"
                 }`}
               >
                 {/* Glowing Molten-to-Gold Progress Scrubber */}
-                <div className="mb-3 flex items-center">
+                <div
+                  className={`mb-1.5 flex items-center sm:mb-3 ${
+                    controlsVisible || !isPlaying ? "pointer-events-auto" : "pointer-events-none"
+                  }`}
+                >
                   <input
                     type="range"
                     min={0}
@@ -435,7 +439,11 @@ export function WatchPlayer({ videoId }: WatchPlayerProps) {
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-4">
+                <div
+                  className={`flex items-center justify-between gap-2 sm:gap-4 ${
+                    controlsVisible || !isPlaying ? "pointer-events-auto" : "pointer-events-none"
+                  }`}
+                >
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
