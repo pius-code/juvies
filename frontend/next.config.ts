@@ -27,6 +27,7 @@ const cspReportOnly = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  allowedDevOrigins: ["10.13.237.41"],
   images: {
     unoptimized: true,
   },

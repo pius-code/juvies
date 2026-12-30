@@ -156,20 +156,31 @@ export function WatchPlayer({ videoId }: WatchPlayerProps) {
       const el = videoRef.current;
       if (!el) return;
 
-      if (e.key === " " || e.key.toLowerCase() === "k") {
+      if (
+        e.key === " " ||
+        e.key.toLowerCase() === "k" ||
+        e.key === "MediaPlayPause" ||
+        e.keyCode === 10252
+      ) {
         e.preventDefault();
         togglePlay();
+      } else if (e.key === "MediaPlay" || e.keyCode === 415) {
+        e.preventDefault();
+        if (el.paused) togglePlay();
+      } else if (e.key === "MediaPause" || e.keyCode === 19) {
+        e.preventDefault();
+        if (!el.paused) togglePlay();
       } else if (e.key.toLowerCase() === "f") {
         e.preventDefault();
         toggleFullscreen();
       } else if (e.key.toLowerCase() === "m") {
         e.preventDefault();
         toggleMute();
-      } else if (e.key === "ArrowRight") {
+      } else if (e.key === "ArrowRight" || e.key === "MediaFastForward" || e.keyCode === 417) {
         e.preventDefault();
         el.currentTime = Math.min(el.duration || duration, el.currentTime + 10);
         scheduleHide();
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === "ArrowLeft" || e.key === "MediaRewind" || e.keyCode === 412) {
         e.preventDefault();
         el.currentTime = Math.max(0, el.currentTime - 10);
         scheduleHide();

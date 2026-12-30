@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, initial-scale=1.0" />
+  <title>Juvies TV</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">&#9654;</div>
+      <div class="brand-name">Juvies</div>
+    </div>
+    <nav class="nav-tabs">
+      <div class="nav-btn focusable active" data-action="category" data-category="all">Home</div>
+      <div class="nav-btn focusable" data-action="category" data-category="movies">Movies</div>
+      <div class="nav-btn focusable" data-action="category" data-category="shows">TV Shows</div>
+    </nav>
+  </header>
+
+  <!-- Main Browse View -->
+  <main id="main-content" class="main-content">
+    <div id="status-box" class="status-box">
+      <h2 id="status-title">Loading Juvies…</h2>
+      <p id="status-msg">Connecting to your home media server…</p>
+      <div id="retry-btn" class="btn-primary focusable" style="display:inline-block;" data-action="retry">Retry</div>
+    </div>
+
+    <section id="hero" class="hero hidden">
+      <div class="hero-scrim"></div>
+      <div class="hero-body">
+        <div id="hero-meta" class="hero-meta"></div>
+        <h1 id="hero-title" class="hero-title"></h1>
+        <p id="hero-desc" class="hero-desc"></p>
+        <div class="hero-actions">
+          <div id="hero-play-btn" class="btn-primary focusable" data-action="hero-play">&#9654;&nbsp; Play</div>
+          <div id="hero-info-btn" class="btn-secondary focusable" data-action="hero-info">Details</div>
+        </div>
+      </div>
+    </section>
+
+    <div id="rows-container" class="rows-container"></div>
+  </main>
+
+  <!-- Title Detail Overlay -->
+  <div id="detail-modal" class="modal-overlay hidden">
+    <div class="detail-header">
+      <img id="detail-poster" class="detail-poster" src="" alt="" />
+      <div class="detail-info">
+        <h1 id="detail-title" class="detail-title"></h1>
+        <div id="detail-meta" class="detail-meta"></div>
+        <p id="detail-desc" class="detail-desc"></p>
+        <div class="hero-actions">
+          <div id="detail-play-btn" class="btn-primary focusable" data-action="detail-play">&#9654;&nbsp; Play Now</div>
+          <div id="detail-back-btn" class="btn-secondary focusable" data-action="detail-back">Back</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="episodes-wrap" class="hidden">
+      <h2 class="episodes-title">Episodes</h2>
+      <div id="episodes-list" class="episodes-list"></div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Video Player -->
+  <div id="player-overlay" class="player-overlay hidden">
+    <video id="player-video" class="player-video" playsinline></video>
+    <div id="player-badge" class="player-status-badge hidden">Loading…</div>
+    <div id="player-hud" class="player-hud">
+      <div id="player-title" class="player-title"></div>
+      <div class="player-bar-bg">
+        <div id="player-bar-fill" class="player-bar-fill"></div>
+      </div>
+      <div class="player-meta-row">
+        <span id="player-time">0:00 / 0:00</span>
+        <span id="player-hint">OK: Play/Pause &nbsp;•&nbsp; &larr;/&rarr;: Skip 15s &nbsp;•&nbsp; Back: Exit</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

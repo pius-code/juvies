@@ -1,0 +1,40 @@
+{
+  "deployId": 1,
+  "projectDir": "/home/plabs/projects/juvies/tizen",
+  "timestamp": "2026-12-30T23:28:05.259Z",
+  "hashAlgorithm": "xxh3-128",
+  "input": {
+    "styles.css": {
+      "hash": "67185a58ee342023e952926e3624123c"
+    },
+    "index.html": {
+      "hash": "64129f7fd9eb1dd2e21e3b6a795ea9dc"
+    },
+    "icon.png": {
+      "hash": "81c21514f19c3485eb8b5a09c90e518e"
+    },
+    "config.xml": {
+      "hash": "acf8109dbfe801f4731fe800743d41ed"
+    },
+    "app.js": {
+      "hash": "af33357b41087d384e3b72ce8234d32a"
+    }
+  },
+  "output": {
+    "Debug/projects/tizen/styles.css": {
+      "hash": "67185a58ee342023e952926e3624123c"
+    },
+    "Debug/projects/tizen/index.html": {
+      "hash": "64129f7fd9eb1dd2e21e3b6a795ea9dc"
+    },
+    "Debug/projects/tizen/icon.png": {
+      "hash": "81c21514f19c3485eb8b5a09c90e518e"
+    },
+    "Debug/projects/tizen/config.xml": {
+      "hash": "acf8109dbfe801f4731fe800743d41ed"
+    },
+    "Debug/projects/tizen/app.js": {
+      "hash": "af33357b41087d384e3b72ce8234d32a"
+    }
+  }
+}

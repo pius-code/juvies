@@ -115,3 +115,29 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Guard against oversized Lucide SVG icons on older Samsung TV browsers */
+svg.lucide {
+  max-width: 2.5rem;
+  max-height: 2.5rem;
+  flex-shrink: 0;
+}
+
+/* Samsung Smart TV (Tizen) mode: crisp 10-foot focus & lightweight rendering */
+html.tv-mode {
+  scroll-behavior: auto;
+}
+
+html.tv-mode * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.tv-mode a:focus,
+html.tv-mode button:focus,
+html.tv-mode input:focus,
+html.tv-mode [tabindex]:focus {
+  outline: 3px solid #f44708 !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 6px rgba(244, 71, 8, 0.22) !important;
+}

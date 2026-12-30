@@ -1,0 +1,17 @@
+{
+  "projectDir": "/home/plabs/projects/juvies/tizen",
+  "timestamp": "2026-12-30T23:10:22.425Z",
+  "hashAlgorithm": "xxh3-128",
+  "input": {
+    "app.js": {
+      "hash": "af33357b41087d384e3b72ce8234d32a"
+    },
+    "index.html": {
+      "hash": "64129f7fd9eb1dd2e21e3b6a795ea9dc"
+    },
+    "styles.css": {
+      "hash": "67185a58ee342023e952926e3624123c"
+    }
+  },
+  "output": {}
+}
