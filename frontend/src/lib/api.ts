@@ -3,12 +3,30 @@ import type { CatalogResponse, VideoItem } from "@/types/video";
 const RAW_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 export const API_BASE_URL = RAW_API_URL.replace(/\/+$/, "");
 
+function resolveApiBase(): string {
+  if (typeof window !== "undefined") {
+    try {
+      const parsed = new URL(API_BASE_URL);
+      const isLocalConfig =
+        parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+      const currentHost = window.location.hostname;
+      if (isLocalConfig && currentHost && currentHost !== "localhost" && currentHost !== "127.0.0.1") {
+        parsed.hostname = currentHost;
+        return parsed.origin;
+      }
+    } catch {
+      // fall through to API_BASE_URL
+    }
+  }
+  return API_BASE_URL;
+}
+
 /** Resolve a backend-relative path (e.g. /api/videos/1/stream) to an absolute URL. */
 export function apiUrl(path: string): string {
   if (path.startsWith("http://") || path.startsWith("https://")) {
     return path;
   }
-  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  return `${resolveApiBase()}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
 /** Pick the best available artwork URL (TMDB poster/backdrop or local Telegram thumb). */

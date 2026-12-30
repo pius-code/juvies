@@ -37,7 +37,8 @@ class Settings(BaseSettings):
     # Scaling & Streaming Limits
     TELEGRAM_EXTRA_BOT_TOKENS: list[str] = []
     MAX_CONCURRENT_TG_FETCHES: int = 24
-    MAX_STREAMS_PER_IP: int = 6
+    # Max simultaneous 2 MB Telegram batch fetches per IP (queues fairly instead of 429; 0 = unlimited)
+    MAX_STREAMS_PER_IP: int = 8
     CATALOG_CACHE_TTL_SECONDS: int = 30
 
     # Storage & Runtime
