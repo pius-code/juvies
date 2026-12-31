@@ -65,10 +65,15 @@ cp .env.example .env
 4. Choose a username ending in `bot` that isn't already taken (e.g. `my_juvies_tv_bot`).
 5. Once accepted, `@BotFather` will send you an **HTTP API token**—copy it and paste it into `backend/.env` as `TELEGRAM_BOT_TOKEN`.
 
-### 2.3 Get your Telegram API ID & Hash
+### 2.3 Get your Telegram API ID, Hash & User ID
 1. Go to [my.telegram.org](https://my.telegram.org) and sign in with your Telegram phone number.
 2. Click **API development tools** and create a new app (any title/short name works).
 3. Copy your **`App api_id`** and **`App api_hash`** into `backend/.env` as `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`.
+4. **Allow your Telegram account to upload:** Message **`@userinfobot`** on Telegram to get your numeric User ID (e.g. `123456789`), and paste it into `backend/.env` so your bot knows to accept videos from you:
+   ```env
+   ALLOWED_UPLOADER_IDS=[123456789]
+   ```
+5. **(Optional) Official Posters & Metadata:** Grab a free **API Key (v3 auth)** from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) and paste it into `TMDB_API_KEY=` in `backend/.env` so Juvies automatically pulls HD posters, backdrops, genres, and descriptions.
 
 ### 2.4 Start the Backend Server
 Run this from the `backend/` folder (`--host 0.0.0.0` lets your TV reach your laptop over Wi-Fi):
