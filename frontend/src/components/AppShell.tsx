@@ -91,7 +91,7 @@ export function AppShell({
     setLocalSearch("");
 
     if (activePage !== "catalog") {
-      router.push("/");
+      router.push("/app");
       return;
     }
 

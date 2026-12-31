@@ -1,90 +1,158 @@
-# Juvies — Build & Host Your Own "Netflix" (Web + Samsung Smart TV)
+<div align="center">
 
-A lightweight, self-hosted personal media streaming platform built with **FastAPI**, **Next.js**, and a **standalone Samsung Smart TV (Tizen `.wgt`) app** that you can control with your TV remote.
+![Juvies Smart TV Banner](assets/banner.jpg)
 
-> **Educational Use Only:** This project is built strictly for **educational and personal learning purposes**—demonstrating how video streaming APIs, web frontends, and Samsung Tizen Smart TV apps work together. It is intended **only** for personal recordings, home videos, and media you own or have the legal right to stream. Do not use this project to host or distribute copyrighted content.
+# Juvies — Host Your Own "Netflix(ish)" on a Samsung Smart TV
+
+** A standalone Samsung Smart TV app controlled with your TV remote.**
+
+[![Status](https://img.shields.io/badge/Status-Active-22c55e?style=for-the-badge)](https://github.com/pius-code/juvies)
+[![Purpose](https://img.shields.io/badge/Purpose-Educational%20Only-f44708?style=for-the-badge)](#-educational-use-only)
+[![Platform](https://img.shields.io/badge/Samsung%20TV-Tizen%20OS-1428A0?style=for-the-badge&logo=samsung&logoColor=white)](#step-3-installing-the-app-on-your-samsung-smart-tv)
+[![Backend](https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](#step-2-set-up--start-the-backend)
+[![Web](https://img.shields.io/badge/Web%20(Optional)-Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](#step-5-optional-run-the-web-app-for-laptops--phones)
+
+<br/>
+
+[![Tech Stack](https://skillicons.dev/icons?i=python,fastapi,sqlite,js,html,css,nextjs,react,tailwind,ts,vscode,linux)](https://skillicons.dev)
+
+</div>
 
 ---
 
-## What's Inside
-
-- **`backend/` (FastAPI + SQLite + Telegram)** — Indexes your personal videos, fetches metadata/thumbnails, and streams video over HTTP with range-request support (instant seeking).
-- **`frontend/` (Next.js + React + Tailwind CSS)** — Clean web app for laptops, tablets, and phones (also supports `?tv=1` keyboard/D-pad testing).
-- **`tizen/` (Standalone Samsung Smart TV App)** — Ultra-lightweight (~15 KB) native Tizen Web App (`.wgt`) built with zero-framework ES5 JS + standard CSS so it runs smoothly even on older Samsung Smart TVs with full D-pad & remote media-key support.
+> ### Educational Use Only
+> This project is released strictly for **educational and personal learning purposes**—to show how video streaming backends and Samsung Smart TV (Tizen) apps work together. It is intended **only** for home videos, personal recordings, and media you own or have permission to stream. Do not use this project to host or distribute copyrighted content.
 
 ---
 
-## Quick Start
+## How It Works (Big Picture)
 
-### 1. Clone the Repo
+For this to work, you need **two things**—and this repo gives you both:
+
+1. **`backend/` (FastAPI + SQLite + Telegram)** — Adds videos you send to your Telegram bot straight to your streaming platform. **Just forward any video—you don't even have to download it**, the server streams it directly!
+2. **`tizen/` (Standalone Samsung Smart TV App)** — A tiny (~15 KB), fast TV app that you install directly onto your Samsung TV and control with your remote.
+
+*(There's also an optional **`frontend/`** Next.js web app if you want to watch in a laptop or phone browser, but you **don't** need it for the TV app!)*
+
+> **Which TVs does this work on?**
+> The `tizen/` app installs natively on **Samsung Smart TVs (Tizen OS)**. Other TV brands use different app formats (Android TV / Google TV uses `.apk`, LG uses webOS `.ipk`), though you can still use the optional `frontend/` web app in any TV browser.
+
+---
+
+## Step 1: Clone the Repo
+
 ```bash
 git clone https://github.com/pius-code/juvies.git
 cd juvies
 ```
 
-### 2. Set Up & Run the Backend
-Make sure you have Python 3.11+ and [`uv`](https://docs.astral.sh/uv/) installed.
+---
 
+## Step 2: Set Up & Start the Backend
+
+Make sure you have **Python 3.11+** and [`uv`](https://docs.astral.sh/uv/) installed.
+
+### 2.1 Create your `.env` file
 ```bash
 cd backend
 cp .env.example .env
 ```
 
-Open `backend/.env` and fill in your Telegram credentials:
-- `TELEGRAM_API_ID` & `TELEGRAM_API_HASH` — from [my.telegram.org](https://my.telegram.org) (*API development tools*)
-- `TELEGRAM_BOT_TOKEN` — from `@BotFather` on Telegram
+### 2.2 Get your Telegram Bot Token (via `@BotFather`)
+1. Open Telegram and search for **`@BotFather`** (look for the official blue verified checkmark).
+2. Send `/newbot`.
+3. Give your bot a display name (e.g. `My Juvies Bot`).
+4. Choose a username ending in `bot` that isn't already taken (e.g. `my_juvies_tv_bot`).
+5. Once accepted, `@BotFather` will send you an **HTTP API token**—copy it and paste it into `backend/.env` as `TELEGRAM_BOT_TOKEN`.
 
-Start the backend:
+### 2.3 Get your Telegram API ID, Hash & User ID
+1. Go to [my.telegram.org](https://my.telegram.org) and sign in with your Telegram phone number.
+2. Click **API development tools** and create a new app (any title/short name works).
+3. Copy your **`App api_id`** and **`App api_hash`** into `backend/.env` as `TELEGRAM_API_ID` and `TELEGRAM_API_HASH`.
+4. **Allow your Telegram account to upload:** Message **`@userinfobot`** on Telegram to get your numeric User ID (e.g. `123456789`), and paste it into `backend/.env` so your bot knows to accept videos from you:
+   ```env
+   ALLOWED_UPLOADER_IDS=[123456789]
+   ```
+5. **(Optional) Official Posters & Metadata:** Grab a free **API Key (v3 auth)** from [themoviedb.org/settings/api](https://www.themoviedb.org/settings/api) and paste it into `TMDB_API_KEY=` in `backend/.env` so Juvies automatically pulls HD posters, backdrops, genres, and descriptions.
+
+### 2.4 Start the Backend Server
+Run this from the `backend/` folder (`--host 0.0.0.0` lets your TV reach your laptop over Wi-Fi):
+
 ```bash
 uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
-Verify it's live at `http://localhost:8000/health` → `{"status": "ok"}`.
 
----
-
-### 3. Run the Web Frontend (Optional)
-```bash
-cd frontend
-cp .env.example .env.local
-npm install
-npm run dev
+Verify it's running by opening `http://localhost:8000/health` in your browser—you should see:
+```json
+{"status": "ok"}
 ```
-Open `http://localhost:3000` in your browser (add `?tv=1` to preview D-pad navigation with your keyboard arrow keys).
+
+### 2.5 Test It Out! (The Fun Part)
+Open your new bot in Telegram and **forward a movie/video or movie to it** *(you don't even have to download it!)*.
+Your bot will reply confirming it has been **added/indexed**—and it is now instantly ready to stream!
 
 ---
 
-### 4. Install the Standalone App on Your Samsung Smart TV (`.wgt`)
+## Step 3: Installing the App on Your Samsung Smart TV
 
-You don't need the Next.js frontend running for the TV app—the `tizen/` app installs directly onto your Samsung TV and talks straight to your backend.
+### 3.1 Put Your Laptop and Samsung TV on the Same Wi-Fi
+Both devices need to be on the **same network** to install the app.
+- *(Hotspot tip: If you're using a phone hotspot and your Samsung TV won't connect with a password, change your phone's hotspot security from **WPA3** to **WPA2-Personal**.)*
+- **Find your laptop's local IP:**
+  - Linux: `hostname -I`
+  - macOS: `ipconfig getifaddr en0`
+  - Windows: `ipconfig` (look for `IPv4 Address`)
+  - Example: `192.168.1.42`
+- **Find your Samsung TV's IP:**
+  - On the TV: **Settings → General → Network → Network Status → IP Settings** (e.g. `192.168.1.99`).
 
-1. **Point the TV app to your backend:**
-   Open `tizen/app.js` and set `API_BASE` at the top to your PC's local IP or your VPS URL:
-   ```js
-   var API_BASE = "http://YOUR_SERVER_IP:8000";
-   ```
+### 3.2 Turn On Developer Mode on Your Samsung TV
+1. On your TV, open the **Apps** screen.
+2. On your remote, type **`12345`** (if your remote has no number buttons, press `123` first).
+3. Toggle **Developer Mode → ON**.
+4. Enter your **laptop's IP address** (from Step 3.1) and click **OK**.
+5. **Do a FULL cold reboot of the TV** *(a normal power-button press only puts the TV into standby and won't open the dev port!)*:
+   - **Hold the Power button** on your remote for ~5 seconds until the TV restarts with the Samsung logo, **or unplug the TV for 10 seconds** and plug it back in.
+6. Go back to **Apps**—you should see **"Developer Mode"** in red at the top.
 
-2. **Turn on Developer Mode on your Samsung TV:**
-   - Connect your TV and PC to the same Wi-Fi network.
-   - Open the **Apps** screen on your TV and type **`12345`** on your remote.
-   - Toggle **Developer Mode → ON**, enter your PC's IP address, and click **OK**.
-   - **Cold reboot the TV** (hold the Power button on the remote for ~5 seconds until the Samsung logo appears, or unplug for 10 seconds).
+### 3.3 Point the TV App to Your Backend
+Open `tizen/app.js` and change `API_BASE` on line 5 to your **laptop's IP** (or your VPS IP):
 
-3. **Build & Sideload using VS Code:**
-   - Install the **TizenTV** extension in VS Code.
-   - Open **Device Manager** → add your TV's IP (port `26101`) → click **Connect**.
-   - Open **Certificate Manager** → create a free **Samsung TV** certificate (it auto-detects your TV's DUID).
-   - Select the `tizen/` project and click **Build Project** → **Run Project**.
+```js
+var API_BASE = "http://192.168.1.42:8000";
+```
 
-Juvies is now installed in your TV's **Apps** menu with full remote control support:
-- **Arrow keys (D-pad):** Browse rows and titles
-- **OK / Enter:** Open details or Play/Pause
-- **Left / Right (while playing):** Skip ±15 seconds
-- **Back:** Close player / go back / exit
+### 3.4 Build & Install Using VS Code
+1. Open this repo in **VS Code** and install the **TizenTV** extension.
+2. Click the **Tizen** icon in the left sidebar.
+3. **Connect your TV:**
+   - Under *Baseline Tools*, click **Device Manager** → **Connect a Remote Device** → **+ Add Devices**.
+   - Enter a name (e.g. `Samsung TV`), your **TV's IP**, and port **`26101`** → click **Connect**.
+   - Select your TV so **Active Targets → Device** shows it.
+4. **Create a free Samsung Certificate** *(required to sideload onto any Samsung TV)*:
+   - Under *Baseline Tools*, click **Certificate Manager** → **+ Create a new Certificate**.
+   - Choose **Samsung** → **TV** → sign in with a free Samsung account (it auto-fills your TV's DUID).
+   - Select the certificate so **Active Targets → Certificate** shows it.
+5. **Install & Launch:**
+   - Confirm **Active Targets → Project** is `tizen`.
+   - Under *Actions*, click **Build Project**, then **Run Project**.
+
+**Boom!** Juvies launches fullscreen on your TV and stays permanently installed in your TV's **Apps** menu.
+
+#### Remote Controls
+| Button | Action |
+| :--- | :--- |
+| **D-Pad (Arrows)** | Browse rows, titles, and episodes |
+| **OK / Enter** | Open details or Play / Pause |
+| **Left / Right** *(while watching)* | Skip ±15 seconds |
+| **Play / Pause / FF / RW** | Native TV remote playback controls |
+| **Back** | Close player / go back / exit app |
 
 ---
 
-### 5. Host the Backend 24/7 on a VPS (Optional)
-Want your TV app to work even when your laptop is off? Deploy `backend/` to any small Ubuntu VPS (1 GB RAM is plenty) and run it with `systemd`:
+## Step 4 (Optional): Host the Backend 24/7 on a VPS
+
+Want your TV app to work even when your laptop is shut off? Copy `backend/` to any small Ubuntu VPS (1 GB RAM is plenty), run `uv sync`, and set up a `systemd` service:
 
 ```ini
 # /etc/systemd/system/juvies-backend.service
@@ -107,11 +175,75 @@ WantedBy=multi-user.target
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now juvies-backend.service
+sudo ufw allow 8000/tcp
 ```
 
-Update `API_BASE` in `tizen/app.js` to `http://YOUR_VPS_IP:8000`, rebuild once, and your TV app is completely standalone!
+Then update `API_BASE` in `tizen/app.js` to `http://YOUR_VPS_IP:8000`, click **Build Project → Run Project** once more, and your Samsung TV app is 100% standalone!
 
 ---
 
-## License & Disclaimer
-Released for **educational purposes only**. The author does not host, provide, or endorse any copyrighted media. Users are solely responsible for ensuring they have the rights to any content they index or stream.
+## Step 5 (Optional): Run the Web App for Laptops & Phones
+
+If you also want to stream in a regular web browser:
+```bash
+cd frontend
+cp .env.example .env.local
+npm install
+npm run dev
+```
+Open `http://localhost:3000` (or `http://localhost:3000/?tv=1` to preview D-pad navigation with your keyboard).
+
+---
+
+## AI Coding Agent Prompt (Copy & Paste)
+
+Want your AI coding assistant (**Antigravity, Claude Code, Cursor, Codex, Windsurf**, etc.) to walk you through the entire setup automatically? Copy and paste this prompt—it explicitly stops and asks you whenever human input is required instead of guessing:
+
+```text
+Help me set up and run Juvies (https://github.com/pius-code/juvies) — a self-hosted streaming backend + standalone Samsung Smart TV (Tizen) app — from start to finish.
+
+STRICT RULES FOR YOU (THE AI AGENT):
+- NEVER assume, invent, or guess any personal credentials, API keys, Telegram IDs, IP addresses, or passwords.
+- Whenever a step requires human input or action (creating a Telegram bot, getting API keys, finding a TV IP, pressing remote buttons, signing into a Samsung account), STOP and ask me clearly with step-by-step instructions before continuing.
+- Verify each step works before moving to the next one.
+
+WALK ME THROUGH THESE STEPS IN ORDER:
+1. Check prerequisites on my machine (git, python3 >= 3.11, uv, and optionally node/npm). Help me install any missing tool.
+2. Clone https://github.com/pius-code/juvies and cd into it.
+3. Backend setup (backend/):
+   - Copy backend/.env.example to backend/.env.
+   - Ask ME to provide:
+     a) TELEGRAM_BOT_TOKEN (walk me through messaging @BotFather -> /newbot -> choosing a name & username ending in "bot").
+     b) TELEGRAM_API_ID and TELEGRAM_API_HASH (from https://my.telegram.org -> API development tools).
+     c) My numeric Telegram User ID for ALLOWED_UPLOADER_IDS (walk me through messaging @userinfobot).
+     d) Optional TMDB_API_KEY (from https://www.themoviedb.org/settings/api for HD posters & descriptions).
+   - Write those values into backend/.env and start the FastAPI server with:
+     uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+   - Verify http://localhost:8000/health returns {"status":"ok"}.
+   - Ask me to forward a personal video to my new Telegram bot to confirm the bot replies and adds it to the library.
+4. Samsung Smart TV app setup (tizen/):
+   - Find my computer's local LAN IP address and ask me to confirm my Samsung TV is on the same Wi-Fi (mention the WPA2-Personal hotspot tip if needed).
+   - Ask me for my Samsung TV's IP address (Settings -> General -> Network -> Network Status -> IP Settings).
+   - Walk me through enabling Developer Mode on my Samsung TV:
+     Apps -> type 12345 on remote -> Developer Mode ON -> enter my computer's IP -> OK -> FULL cold reboot (hold Power button 5+ seconds until Samsung logo appears, or unplug for 10 seconds).
+   - Update API_BASE in tizen/app.js to my computer's LAN IP (or my VPS IP if I want 24/7 hosting).
+   - Walk me through installing the TizenTV extension in VS Code, connecting to my TV on port 26101 in Device Manager, creating a free Samsung TV certificate in Certificate Manager (signing in myself), and clicking Build Project -> Run Project on the tizen/ folder.
+5. Optional: Ask if I also want to deploy backend/ to a 24/7 Ubuntu VPS with systemd, or run the optional Next.js web app (frontend/).
+
+At the end, remind me to:
+- Star the repo (https://github.com/pius-code/juvies) and follow @pius-code on GitHub (https://github.com/pius-code) to support the project!
+- Open an Issue or Pull Request on GitHub if I hit any bugs or want to contribute improvements (like LG webOS or Android TV support).
+```
+
+---
+
+## Contributing & Support
+
+If this project helped you build your own Smart TV app:
+- **Star this repo** and **follow [@pius-code](https://github.com/pius-code)** on GitHub!
+- Hit a bug or want to add support for another TV platform (LG webOS, Android TV)? **Open an Issue or raise a Pull Request!**
+
+---
+
+## Disclaimer
+This project is provided strictly for **educational purposes**. The author does not host, provide, or endorse any copyrighted content. You are solely responsible for ensuring you have the legal right to store and stream any media you use with this software.
