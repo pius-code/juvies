@@ -195,5 +195,55 @@ Open `http://localhost:3000` (or `http://localhost:3000/?tv=1` to preview D-pad 
 
 ---
 
+## AI Coding Agent Prompt (Copy & Paste)
+
+Want your AI coding assistant (**Antigravity, Claude Code, Cursor, Codex, Windsurf**, etc.) to walk you through the entire setup automatically? Copy and paste this prompt—it explicitly stops and asks you whenever human input is required instead of guessing:
+
+```text
+Help me set up and run Juvies (https://github.com/pius-code/juvies) — a self-hosted streaming backend + standalone Samsung Smart TV (Tizen) app — from start to finish.
+
+STRICT RULES FOR YOU (THE AI AGENT):
+- NEVER assume, invent, or guess any personal credentials, API keys, Telegram IDs, IP addresses, or passwords.
+- Whenever a step requires human input or action (creating a Telegram bot, getting API keys, finding a TV IP, pressing remote buttons, signing into a Samsung account), STOP and ask me clearly with step-by-step instructions before continuing.
+- Verify each step works before moving to the next one.
+
+WALK ME THROUGH THESE STEPS IN ORDER:
+1. Check prerequisites on my machine (git, python3 >= 3.11, uv, and optionally node/npm). Help me install any missing tool.
+2. Clone https://github.com/pius-code/juvies and cd into it.
+3. Backend setup (backend/):
+   - Copy backend/.env.example to backend/.env.
+   - Ask ME to provide:
+     a) TELEGRAM_BOT_TOKEN (walk me through messaging @BotFather -> /newbot -> choosing a name & username ending in "bot").
+     b) TELEGRAM_API_ID and TELEGRAM_API_HASH (from https://my.telegram.org -> API development tools).
+     c) My numeric Telegram User ID for ALLOWED_UPLOADER_IDS (walk me through messaging @userinfobot).
+     d) Optional TMDB_API_KEY (from https://www.themoviedb.org/settings/api for HD posters & descriptions).
+   - Write those values into backend/.env and start the FastAPI server with:
+     uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+   - Verify http://localhost:8000/health returns {"status":"ok"}.
+   - Ask me to forward a personal video to my new Telegram bot to confirm the bot replies and adds it to the library.
+4. Samsung Smart TV app setup (tizen/):
+   - Find my computer's local LAN IP address and ask me to confirm my Samsung TV is on the same Wi-Fi (mention the WPA2-Personal hotspot tip if needed).
+   - Ask me for my Samsung TV's IP address (Settings -> General -> Network -> Network Status -> IP Settings).
+   - Walk me through enabling Developer Mode on my Samsung TV:
+     Apps -> type 12345 on remote -> Developer Mode ON -> enter my computer's IP -> OK -> FULL cold reboot (hold Power button 5+ seconds until Samsung logo appears, or unplug for 10 seconds).
+   - Update API_BASE in tizen/app.js to my computer's LAN IP (or my VPS IP if I want 24/7 hosting).
+   - Walk me through installing the TizenTV extension in VS Code, connecting to my TV on port 26101 in Device Manager, creating a free Samsung TV certificate in Certificate Manager (signing in myself), and clicking Build Project -> Run Project on the tizen/ folder.
+5. Optional: Ask if I also want to deploy backend/ to a 24/7 Ubuntu VPS with systemd, or run the optional Next.js web app (frontend/).
+
+At the end, remind me to:
+- Star the repo (https://github.com/pius-code/juvies) and follow @pius-code on GitHub (https://github.com/pius-code) to support the project!
+- Open an Issue or Pull Request on GitHub if I hit any bugs or want to contribute improvements (like LG webOS or Android TV support).
+```
+
+---
+
+## Contributing & Support
+
+If this project helped you build your own Smart TV app:
+- **Star this repo** and **follow [@pius-code](https://github.com/pius-code)** on GitHub!
+- Hit a bug or want to add support for another TV platform (LG webOS, Android TV)? **Open an Issue or raise a Pull Request!**
+
+---
+
 ## Disclaimer
 This project is provided strictly for **educational purposes**. The author does not host, provide, or endorse any copyrighted content. You are solely responsible for ensuring you have the legal right to store and stream any media you use with this software.
